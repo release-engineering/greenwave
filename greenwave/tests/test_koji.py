@@ -38,8 +38,6 @@ def test_koji_bad_nvr(app, koji_proxy, subject):
         "nethack-1.2.3-1.rawhide",
         # Package name may contain dashes.
         "pki-core-10.5.1-1.el8",
-        # Draft build.
-        "freerdp-2.1.1-5.el7_9.14,draft_4144991",
         # Epoch is a part of the name for koji.parse_NVR().
         "1:foo-1.0-1",
         # Name may be empty for koji.parse_NVR().
@@ -50,6 +48,13 @@ def test_koji_good_nvr(app, koji_proxy, nvr):
     """NVRs accepted by koji.parse_NVR() are passed to the Koji API."""
     retrieve_koji_build_task_id(nvr, "https://localhost:5006/kojihub")
     koji_proxy.getBuild.assert_called_once_with(nvr)
+
+
+def test_koji_draft_nvr_uses_build_id(app, koji_proxy):
+    """Draft NVRs contain the build ID, which remains valid after promotion."""
+    nvr = "freerdp-2.1.1-5.el7_9.14,draft_4144991"
+    retrieve_koji_build_task_id(nvr, "https://localhost:5006/kojihub")
+    koji_proxy.getBuild.assert_called_once_with(4144991)
 
 
 def test_koji_fault(app, koji_proxy):
