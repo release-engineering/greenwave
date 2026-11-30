@@ -220,16 +220,23 @@ def _is_valid_nvr(nvr: str) -> bool:
     return isinstance(nvr, str) and re.fullmatch(r".*-[^-]+-[^-]+", nvr) is not None
 
 
+_DRAFT_BUILD_ID = re.compile(r",draft_(\d+)$")
+
+
 @cached
 def _retrieve_koji_build_attributes(nvr: str, koji_url: str):
     if not _is_valid_nvr(nvr):
         raise BadRequest(f"Invalid NVR format: {nvr!r}")
 
-    log.debug("Getting Koji build %r", nvr)
+    # Koji draft NVRs contain the build ID, which remains valid after the
+    # build is promoted and its NVR changes.
+    build_ref = int(match.group(1)) if (match := _DRAFT_BUILD_ID.search(nvr)) else nvr
+
+    log.debug("Getting Koji build %r (lookup by %r)", nvr, build_ref)
     proxy = _koji(koji_url)
 
     try:
-        build = proxy.getBuild(nvr)
+        build = proxy.getBuild(build_ref)
     except xmlrpc_client.Fault as e:
         error = f'Failed to get Koji build for "{nvr}": {e.faultString} (code: {e.faultCode})'
         log.debug(error)
